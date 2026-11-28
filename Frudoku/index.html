@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta version="0.0.0">
+<title>Frudoku</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;background:#f7f3e8;padding:24px}
+.site{max-width:720px;margin:0 auto}
+button.open{padding:12px 20px;border:none;border-radius:8px;background:#4a90d9;color:#fff;cursor:pointer;font-size:16px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:1000}
+.modal.open{display:flex}
+.panel{background:#fff;border-radius:10px;padding:16px;max-width:460px;width:95%;max-height:95vh;overflow:auto;position:relative}
+.close{position:absolute;top:8px;right:12px;border:none;background:none;font-size:22px;cursor:pointer}
+h1{margin:0 0 8px;text-align:center}
+.menu{display:flex;flex-direction:column;gap:8px}
+.menu button{padding:10px;border:none;border-radius:6px;background:#4a90d9;color:#fff;cursor:pointer}
+.game{display:none}
+#grid{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;background:#333;padding:2px;border-radius:6px;width:100%}
+.cell{aspect-ratio:1;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;user-select:none}
+.cell.fixed{background:#e8e1d0;font-weight:bold}
+.cell.selected{outline:3px solid #4a90d9}
+.cell.bad{background:#f8c8c8}
+#palette{display:flex;gap:4px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+#palette button{font-size:18px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer}
+#palette button.sel{background:#4a90d9;color:#fff}
+.controls{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+button.ctrl{padding:8px 12px;border:none;border-radius:6px;background:#4a90d9;color:#fff;cursor:pointer}
+.timer{font-weight:bold;text-align:center;margin:6px}
+#msg{margin:8px;font-weight:bold;text-align:center}
+.levelsel{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.levelsel button{padding:6px 10px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer}
+.levelsel button.sel{background:#4a90d9;color:#fff}
+</style>
+</head>
+<body>
+<div class="site">
+  <h1>Welcome</h1>
+  <p>Frudoku is available below.</p>
+  <button class="open" id="openBtn">Play Frudoku</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="panel">
+    <button class="close" id="closeBtn">&times;</button>
+    <h1>Frudoku</h1>
+    <div class="menu" id="menu">
+      <div class="levelsel" id="levelsel"></div>
+      <button id="startBtn">Start</button>
+      <button id="resumeBtn">Resume</button>
+      <div id="bestLine"></div>
+    </div>
+    <div class="game" id="game">
+      <div class="timer" id="timer">0:00</div>
+      <div id="grid"></div>
+      <div id="palette"></div>
+      <div class="controls">
+        <button class="ctrl" id="pauseBtn">Pause</button>
+        <button class="ctrl" id="clearBtn">Clear</button>
+        <button class="ctrl" id="exitBtn">Exit</button>
+      </div>
+      <div id="msg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Provision for future sprite tiles: map fruit index -> image url (null => emoji)
+const TILES = [null,null,null,null,null,null,null,null,null];
+const fruits=["🍎","🍌","🍇","🍊","🍓","🍒","🍉","🍐","🍍"];
+
+const levels=[
+  {name:"Easy",removals:30},
+  {name:"Medium",removals:45},
+  {name:"Hard",removals:55},
+];
+let level=0;
+
+const modal=document.getElementById("modal");
+const menu=document.getElementById("menu");
+const game=document.getElementById("game");
+const grid=document.getElementById("grid");
+const palette=document.getElementById("palette");
+let board=[],fixed=[],selected=null,chosen=0;
+let timer=null,seconds=0,paused=false,running=false;
+let bestKey=()=>`frudoku_best_${levels[level].name}`;
+
+function idx(r,c){return r*9+c;}
+function peers(i){const r=Math.floor(i/9),c=i%9;const out=new Set();for(let k=0;k<9;k++){out.add(r*9+k);out.add(k*9+c);}const br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++)out.add((br+dr)*9+(bc+dc));out.delete(i);return out;}
+function isValid(b){for(let r=0;r<9;r++){const s=new Set();for(let c=0;c<9;c++){const v=b[idx(r,c)];if(v){if(s.has(v))return false;s.add(v);}}}for(let c=0;c<9;c++){const s=new Set();for(let r=0;r<9;r++){const v=b[idx(r,c)];if(v){if(s.has(v))return false;s.add(v);}}}for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){const s=new Set();for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++){const v=b[idx(br*3+dr,bc*3+dc)];if(v){if(s.has(v))return false;s.add(v);}}}return true;}
+function solve(b){const empty=b.indexOf(0);if(empty===-1)return true;for(let n=1;n<=9;n++){b[empty]=n;if(isValid(b)&&solve(b))return true;b[empty]=0;}return false;}
+function genPuzzle(removals){
+  const full=Array(81).fill(0);
+  const perm=[...fruits.keys()].map(x=>x+1).sort(()=>Math.random()-0.5);
+  for(let c=0;c<9;c++)full[c]=perm[c];
+  solve(full);
+  const puzzle=[...full];
+  const fixedArr=Array(81).fill(true);
+  const order=[...Array(81).keys()].sort(()=>Math.random()-0.5);
+  let removed=0;
+  for(const i of order){if(removed>=removals)break;puzzle[i]=0;fixedArr[i]=false;removed++;}
+  return {puzzle,fixedArr};
+}
+function tileFor(v){const t=TILES[v-1];return t?`<img src="${t}" alt="">`:fruits[v-1];}
+function render(){
+  grid.innerHTML="";
+  for(let i=0;i<81;i++){
+    const d=document.createElement("div");
+    d.className="cell";
+    if(fixed[i])d.classList.add("fixed");
+    if(selected===i)d.classList.add("selected");
+    const v=board[i];
+    if(v){d.innerHTML=tileFor(v);}
+    if(v){let bad=false;for(const p of peers(i)){if(board[p]===v){bad=true;break;}}if(bad)d.classList.add("bad");}
+    d.onclick=()=>{if(fixed[i]||paused||!running)return;if(chosen!==0){board[i]=chosen;selected=i;render();checkWinCond();}else{selected=i;render();}};
+    grid.appendChild(d);
+  }
+}
+function renderPalette(){
+  palette.innerHTML="";
+  const btn0=document.createElement("button");btn0.textContent="⬜";btn0.onclick=()=>{chosen=0;updatePal();};
+  if(chosen===0)btn0.classList.add("sel");
+  palette.appendChild(btn0);
+  fruits.forEach((f,i)=>{
+    const b=document.createElement("button");
+    b.innerHTML=TILES[i]?`<img src="${TILES[i]}" style="width:20px">`:f;
+    b.onclick=()=>{chosen=i+1;updatePal();};
+    if(chosen===i+1)b.classList.add("sel");
+    palette.appendChild(b);
+  });
+}
+function updatePal(){[...palette.children].forEach((b,idx)=>{b.classList.toggle("sel",(idx===0?0:idx)===chosen);});}
+function checkWinCond(){if(board.includes(0))return;if(!isValid(board))return;stopTimer();running=false;const msg=document.getElementById("msg");msg.textContent="You win! 🎉 "+fmt(seconds);const prev=localStorage.getItem(bestKey());if(!prev||seconds<+prev){localStorage.setItem(bestKey(),seconds);msg.textContent+=" New best!";}}
+function fmt(s){const m=Math.floor(s/60);const sec=s%60;return m+":"+String(sec).padStart(2,"0");}
+function startTimer(){seconds=0;updateTimer();timer=setInterval(()=>{if(!paused){seconds++;updateTimer();}},1000);}
+function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+function updateTimer(){document.getElementById("timer").textContent=fmt(seconds);}
+function newGame(){const {puzzle,fixedArr}=genPuzzle(levels[level].removals);board=[...puzzle];fixed=[...fixedArr];selected=null;chosen=0;document.getElementById("msg").textContent="";paused=false;running=true;menu.style.display="none";game.style.display="block";render();renderPalette();stopTimer();startTimer();}
+function pauseGame(){if(!running)return;paused=!paused;if(paused)document.getElementById("msg").textContent="Paused";else document.getElementById("msg").textContent="";}
+document.getElementById("startBtn").onclick=newGame;
+document.getElementById("resumeBtn").onclick=()=>{if(running){paused=false;document.getElementById("msg").textContent="";menu.style.display="none";game.style.display="block";}};
+document.getElementById("pauseBtn").onclick=pauseGame;
+document.getElementById("clearBtn").onclick=()=>{if(paused)return;for(let i=0;i<81;i++)if(!fixed[i])board[i]=0;render();};
+document.getElementById("exitBtn").onclick=exitGame;
+document.getElementById("openBtn").onclick=()=>{modal.classList.add("open");showMenu();};
+document.getElementById("closeBtn").onclick=exitGame;
+function exitGame(){stopTimer();running=false;paused=false;game.style.display="none";menu.style.display="flex";modal.classList.remove("open");document.getElementById("msg").textContent="";}
+function showMenu(){menu.style.display="flex";game.style.display="none";const best=localStorage.getItem(bestKey());document.getElementById("bestLine").textContent=best?`Best (${levels[level].name}): ${fmt(+best)}`:"No best yet";}
+// level selector
+const ls=document.getElementById("levelsel");
+levels.forEach((l,i)=>{const b=document.createElement("button");b.textContent=l.name;b.onclick=()=>{level=i;[...ls.children].forEach((x,j)=>x.classList.toggle("sel",j===i));showMenu();};if(i===level)b.classList.add("sel");ls.appendChild(b);});
+showMenu();
+// keyboard
+document.addEventListener("keydown",e=>{
+  if(!running||paused||selected===null||!modal.classList.contains("open"))return;
+  if(e.key==="Backspace"||e.key==="Delete"){if(!fixed[selected]){board[selected]=0;render();}}
+  const n=parseInt(e.key);if(n>=1&&n<=9){if(!fixed[selected]){board[selected]=n;render();checkWinCond();}}
+});
+</script>
+</body>
+</html>
