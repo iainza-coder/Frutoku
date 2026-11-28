@@ -2,74 +2,160 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta version="0.0.0">
-<title>Frudoku</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1117">
+<meta name="description" content="Frudoku: a fruity little Sudoku experiment from NyxCodeAssembly Crappy Games.">
+<title>Frudoku | NyxCodeAssembly Crappy Games</title>
+<link rel="stylesheet" href="../../assets/css/style.css?v=13">
 <style>
-*{box-sizing:border-box}
-body{font-family:system-ui,sans-serif;margin:0;background:#f7f3e8;padding:24px}
-.site{max-width:720px;margin:0 auto}
-button.open{padding:12px 20px;border:none;border-radius:8px;background:#4a90d9;color:#fff;cursor:pointer;font-size:16px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:1000}
-.modal.open{display:flex}
-.panel{background:#fff;border-radius:10px;padding:16px;max-width:460px;width:95%;max-height:95vh;overflow:auto;position:relative}
-.close{position:absolute;top:8px;right:12px;border:none;background:none;font-size:22px;cursor:pointer}
-h1{margin:0 0 8px;text-align:center}
-.menu{display:flex;flex-direction:column;gap:8px}
-.menu button{padding:10px;border:none;border-radius:6px;background:#4a90d9;color:#fff;cursor:pointer}
-.game{display:none}
-#grid{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;background:#333;padding:2px;border-radius:6px;width:100%}
-.cell{aspect-ratio:1;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;user-select:none}
-.cell.fixed{background:#e8e1d0;font-weight:bold}
-.cell.selected{outline:3px solid #4a90d9}
-.cell.bad{background:#f8c8c8}
-#palette{display:flex;gap:4px;margin:8px 0;flex-wrap:wrap;justify-content:center}
-#palette button{font-size:18px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer}
-#palette button.sel{background:#4a90d9;color:#fff}
-.controls{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
-button.ctrl{padding:8px 12px;border:none;border-radius:6px;background:#4a90d9;color:#fff;cursor:pointer}
-.timer{font-weight:bold;text-align:center;margin:6px}
-#msg{margin:8px;font-weight:bold;text-align:center}
-.levelsel{display:flex;gap:6px;justify-content:center;margin:8px 0}
-.levelsel button{padding:6px 10px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer}
-.levelsel button.sel{background:#4a90d9;color:#fff}
+/* Frudoku landing page and game modal. Brand colours come from the site's shared CSS. */
+.frudoku-page { max-width: 820px; margin: 0 auto; }
+.frudoku-crumb { margin: 0 0 18px; font-size: .85rem; color: var(--text-secondary); }
+.frudoku-crumb a { color: var(--accent-copper); text-decoration: none; }
+.frudoku-crumb a:hover { text-decoration: underline; }
+.frudoku-hero { overflow: hidden; position: relative; min-height: 245px; border: 1px solid var(--card-border); border-radius: 18px; background: var(--card-bg); box-shadow: 0 10px 30px rgba(0,0,0,.24); }
+.frudoku-banner { display: block; width: 100%; height: clamp(190px, 34vw, 285px); object-fit: cover; object-position: center; }
+.frudoku-banner-shade { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 24px; background: linear-gradient(180deg, rgba(13,17,23,.04) 35%, rgba(13,17,23,.86) 100%); text-align: center; }
+.frudoku-banner-title { color: #fff; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.2rem, 7vw, 3.7rem); line-height: 1; letter-spacing: .04em; text-shadow: 0 3px 14px rgba(0,0,0,.8); }
+.frudoku-banner-tagline { margin-top: 8px; color: #ffe2a8; font-size: .8rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 2px 8px #000; }
+.frudoku-intro { max-width: 650px; margin: 28px auto 0; text-align: center; }
+.frudoku-kicker { color: var(--accent-copper); font-size: .78rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.frudoku-intro h1 { margin: 7px 0 12px; color: var(--text-primary); font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.7rem, 5vw, 2.25rem); }
+.frudoku-description { margin: 0 auto; max-width: 610px; color: var(--text-secondary); font-size: 1rem; line-height: 1.75; }
+.frudoku-play-area { display: flex; flex-direction: column; align-items: center; gap: 11px; margin: 28px 0 24px; text-align: center; }
+.frudoku-play-button { width: auto; min-width: 220px; max-width: min(100%, 320px); padding: 15px 30px; border-radius: 10px; box-shadow: 0 5px 18px var(--accent-glow); font-size: 1.05rem; }
+.frudoku-play-note { color: var(--text-secondary); font-size: .82rem; }
+.frudoku-facts { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 22px; margin: 0 auto 28px; padding: 15px 18px; border: 1px solid var(--card-border); border-radius: 12px; background: var(--card-bg); color: var(--text-secondary); font-size: .85rem; }
+.frudoku-facts span { white-space: nowrap; }
+.frudoku-back { display: block; width: fit-content; margin: 0 auto 8px; color: var(--accent-copper); font-size: .9rem; text-decoration: none; }
+.frudoku-back:hover { text-decoration: underline; }
+.frudoku-footer {
+    margin-top: 25px;
+    padding: 15px 0;
+    border-top: 1px solid var(--card-border);
+    text-align: center;
+    font-size: .8rem;
+    color: var(--text-secondary);
+}
+
+/* Game modal */
+.frudoku-modal { position: fixed; inset: 0; z-index: 1100; display: none; align-items: center; justify-content: center; padding: 14px; background: var(--overlay-bg); backdrop-filter: blur(5px); }
+.frudoku-modal.open { display: flex; }
+.frudoku-panel { position: relative; width: min(560px, 100%); max-height: calc(100dvh - 28px); overflow: auto; padding: 24px; border: 1px solid var(--accent-copper); border-radius: 18px; background: var(--card-bg); color: var(--text-primary); box-shadow: 0 16px 48px rgba(0,0,0,.55), 0 0 22px var(--accent-glow); }
+.frudoku-close { position: absolute; top: 10px; right: 14px; width: 36px; height: 36px; border: 1px solid var(--card-border); border-radius: 50%; background: var(--surface-raised); color: var(--text-secondary); font-size: 1.45rem; line-height: 1; cursor: pointer; }
+.frudoku-close:hover { color: var(--accent-copper); border-color: var(--accent-copper); }
+.frudoku-modal-title { margin: 0 42px 16px; text-align: center; color: var(--text-primary); font-family: Georgia, "Times New Roman", serif; font-size: 1.65rem; }
+.frudoku-menu { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.frudoku-menu button, .frudoku-controls button { padding: 10px 14px; border: 1px solid var(--accent-copper); border-radius: 8px; background: var(--accent-copper); color: var(--button-primary-text); font: inherit; font-weight: 650; cursor: pointer; }
+.frudoku-menu button:hover, .frudoku-controls button:hover { background: var(--accent-copper-light); border-color: var(--accent-copper-light); }
+.frudoku-levels { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.frudoku-levels button { min-width: 84px; padding: 8px 12px; border: 1px solid var(--card-border); background: var(--surface-raised); color: var(--text-primary); }
+.frudoku-levels button.sel { border-color: var(--accent-copper); background: var(--accent-glow); color: var(--accent-copper); }
+#bestLine { color: var(--text-secondary); text-align: center; font-size: .88rem; }
+.frudoku-game { display: none; }
+.frudoku-timer { margin: 4px 0 10px; color: var(--accent-copper); font-weight: 750; text-align: center; font-variant-numeric: tabular-nums; }
+#grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; width: 100%; padding: 3px; border: 1px solid var(--card-border); border-radius: 8px; background: var(--card-border); }
+.cell { position: relative; display: flex; min-width: 0; aspect-ratio: 1; align-items: center; justify-content: center; overflow: hidden; background: var(--surface-raised); color: var(--text-primary); font-size: clamp(14px, 3.2vw, 23px); cursor: pointer; user-select: none; }
+.cell.fixed { background: var(--card-bg); font-weight: 750; }
+.cell.selected { z-index: 1; outline: 3px solid var(--accent-copper); outline-offset: -3px; }
+.cell.bad { background: rgba(220,38,38,.28); }
+.cell.notes { padding: 1px; }
+.notes-grid { display: grid; width: 100%; height: 100%; grid-template-columns: repeat(3, 1fr); align-items: center; justify-items: center; color: var(--text-secondary); }
+.notes-grid span { font-size: clamp(6px, 1.5vw, 11px); line-height: 1; }
+#palette { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin: 12px 0; }
+#palette button { min-width: 34px; min-height: 34px; padding: 4px; border: 1px solid var(--card-border); border-radius: 7px; background: var(--surface-raised); color: var(--text-primary); font-size: 19px; cursor: pointer; }
+#palette button.sel { border-color: var(--accent-copper); background: var(--accent-glow); box-shadow: inset 0 0 0 1px var(--accent-copper); }
+.frudoku-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; margin: 10px 0; }
+.frudoku-controls button { padding: 8px 11px; font-size: .85rem; }
+.frudoku-controls button.active { background: var(--surface-raised); color: var(--accent-copper); }
+#msg { min-height: 1.5em; margin: 10px 0 0; color: var(--accent-copper); font-weight: 700; text-align: center; }
+@media (max-width: 600px) {
+  .frudoku-page { width: 100%; }
+  .frudoku-hero { min-height: 190px; border-radius: 13px; }
+  .frudoku-banner { height: 205px; }
+  .frudoku-banner-shade { padding: 18px 12px; }
+  .frudoku-intro { margin-top: 22px; }
+  .frudoku-description { font-size: .96rem; }
+  .frudoku-panel { padding: 19px 12px 14px; border-radius: 14px; }
+  .frudoku-modal { padding: 7px; }
+  .frudoku-controls { gap: 5px; }
+  .frudoku-controls button { flex: 1 1 38%; padding: 9px 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frudoku-play-button { transition: none; }
+}
 </style>
 </head>
 <body>
-<div class="site">
-  <h1>Welcome</h1>
-  <p>Frudoku is available below.</p>
-  <button class="open" id="openBtn">Play Frudoku</button>
-</div>
+<main class="container frudoku-page">
+  <p class="frudoku-crumb"><a href="../../#home">Crappy Games</a> / Frudoku</p>
 
-<div class="modal" id="modal">
-  <div class="panel">
-    <button class="close" id="closeBtn">&times;</button>
-    <h1>Frudoku</h1>
-    <div class="menu" id="menu">
-      <div class="levelsel" id="levelsel"></div>
-      <button id="startBtn">Start</button>
-      <button id="resumeBtn">Resume</button>
+  <section class="frudoku-hero" aria-label="Frudoku game banner">
+    <img class="frudoku-banner" src="frudoku-banner.jpg" alt="A colourful collection of fruit surrounding a glowing puzzle grid">
+    <div class="frudoku-banner-shade">
+      <div>
+        <div class="frudoku-banner-title">Frudoku</div>
+        <div class="frudoku-banner-tagline">A fruity little brain workout</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frudoku-intro">
+    <div class="frudoku-kicker">NyxCodeAssembly presents · Crappy Games</div>
+    <h1>Sudoku got a fruit bowl.</h1>
+    <p class="frudoku-description">Nine fruits. Nine rows. Nine columns. One questionable use of your free time. Fill every row, column and 3×3 box with each fruit exactly once. Pick your difficulty, scribble candidate fruits with Pencil mode, and chase your personal best. No downloads, no accounts, and absolutely no nutritional value.</p>
+  </section>
+
+  <div class="frudoku-play-area">
+    <button type="button" class="btn btn-primary frudoku-play-button" id="openBtn">🍓 Play Frudoku</button>
+    <span class="frudoku-play-note">Free to play · Runs right here in your browser</span>
+  </div>
+
+  <div class="frudoku-facts" aria-label="Game features">
+    <span>🍏 Easy, Medium & Hard</span>
+    <span>✏️ Pencil notes</span>
+    <span>⏱️ Personal bests</span>
+  </div>
+
+  <a class="frudoku-back" href="../../#home">← Back to NyxCodeAssembly</a>
+
+<footer class="frudoku-footer">
+  Frudoku v<span id="gameVersion"></span>
+  · A NyxCodeAssembly Crappy Game
+</footer>
+</main>
+
+<div class="frudoku-modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="frudoku-panel">
+    <button type="button" class="frudoku-close" id="closeBtn" aria-label="Close game">&times;</button>
+    <h2 class="frudoku-modal-title" id="modalTitle">🍓 Frudoku</h2>
+    <div class="frudoku-menu" id="menu">
+      <div class="frudoku-levels" id="levelsel"></div>
+      <button type="button" id="startBtn">Start a new game</button>
+      <button type="button" id="resumeBtn">Resume game</button>
       <div id="bestLine"></div>
     </div>
-    <div class="game" id="game">
-      <div class="timer" id="timer">0:00</div>
+    <div class="frudoku-game" id="game">
+      <div class="frudoku-timer" id="timer">0:00</div>
       <div id="grid"></div>
       <div id="palette"></div>
-      <div class="controls">
-        <button class="ctrl" id="pauseBtn">Pause</button>
-        <button class="ctrl" id="clearBtn">Clear</button>
-        <button class="ctrl" id="exitBtn">Exit</button>
+      <div class="frudoku-controls">
+        <button type="button" class="ctrl" id="pencilBtn">Pencil</button>
+        <button type="button" class="ctrl" id="pauseBtn">Pause</button>
+        <button type="button" class="ctrl" id="clearBtn">Clear</button>
+        <button type="button" class="ctrl" id="exitBtn">Exit</button>
       </div>
-      <div id="msg"></div>
+      <div id="msg" aria-live="polite"></div>
     </div>
   </div>
 </div>
 
 <script>
-// Provision for future sprite tiles: map fruit index -> image url (null => emoji)
 const TILES = [null,null,null,null,null,null,null,null,null];
 const fruits=["🍎","🍌","🍇","🍊","🍓","🍒","🍉","🍐","🍍"];
+
+const GAME_VERSION = "1.0.0";
+  document.getElementById("gameVersion").textContent = GAME_VERSION;
 
 const levels=[
   {name:"Easy",removals:30},
@@ -84,6 +170,8 @@ const game=document.getElementById("game");
 const grid=document.getElementById("grid");
 const palette=document.getElementById("palette");
 let board=[],fixed=[],selected=null,chosen=0;
+let notes=Array(81).fill(null).map(()=>new Set()); // candidate fruits per cell
+let pencilMode=false;
 let timer=null,seconds=0,paused=false,running=false;
 let bestKey=()=>`frudoku_best_${levels[level].name}`;
 
@@ -103,6 +191,55 @@ function genPuzzle(removals){
   for(const i of order){if(removed>=removals)break;puzzle[i]=0;fixedArr[i]=false;removed++;}
   return {puzzle,fixedArr};
 }
+
+function allowedCandidates(i){
+  const used=new Set();
+  for(const p of peers(i)){if(board[p])used.add(board[p]);}
+  const out=new Set();
+  for(let n=1;n<=9;n++)if(!used.has(n))out.add(n);
+  return out;
+}
+
+function candidates(i){
+  if(board[i]||fixed[i])return new Set();
+  const allowed=allowedCandidates(i);
+  if(notes[i].size===0) return new Set(allowed);
+  const out=new Set();
+  for(const n of notes[i]) if(allowed.has(n)) out.add(n);
+  return out;
+}
+
+function pruneNotes(){
+  for(let i=0;i<81;i++){
+    if(board[i]||fixed[i]){notes[i]=new Set();continue;}
+    const allowed=allowedCandidates(i);
+    for(const n of [...notes[i]]) if(!allowed.has(n)) notes[i].delete(n);
+  }
+}
+
+function setAnswer(i,value){
+  if(fixed[i])return;
+  if(value===0){
+    board[i]=0;
+    notes[i]=new Set();
+    pruneNotes();
+    render();
+    return;
+  }
+  board[i]=value;
+  notes[i]=new Set();
+  pruneNotes();
+  render();
+  checkWinCond();
+}
+
+function toggleNote(i,value){
+  if(fixed[i]||board[i])return;
+  if(!allowedCandidates(i).has(value))return;
+  if(notes[i].has(value)) notes[i].delete(value); else notes[i].add(value);
+  render();
+}
+
 function tileFor(v){const t=TILES[v-1];return t?`<img src="${t}" alt="">`:fruits[v-1];}
 function render(){
   grid.innerHTML="";
@@ -113,10 +250,32 @@ function render(){
     if(selected===i)d.classList.add("selected");
     const v=board[i];
     if(v){d.innerHTML=tileFor(v);}
+    else {
+      const cands=candidates(i);
+      if(cands.size&&cands.size<9){
+        d.classList.add("notes");
+        const g=document.createElement("div");g.className="notes-grid";
+        for(let n=1;n<=9;n++){
+          const s=document.createElement("span");
+          s.textContent=cands.has(n)?fruits[n-1]:"";
+          g.appendChild(s);
+        }
+        d.appendChild(g);
+      }
+    }
     if(v){let bad=false;for(const p of peers(i)){if(board[p]===v){bad=true;break;}}if(bad)d.classList.add("bad");}
-    d.onclick=()=>{if(fixed[i]||paused||!running)return;if(chosen!==0){board[i]=chosen;selected=i;render();checkWinCond();}else{selected=i;render();}};
+    d.onclick=()=>{
+      if(fixed[i]||paused||!running)return;
+      selected=i;
+      if(pencilMode&&chosen!==0&&!board[i]){
+        toggleNote(i,chosen);
+      } else {
+        render();
+      }
+    };
     grid.appendChild(d);
   }
+  updatePencilBtn();
 }
 function renderPalette(){
   palette.innerHTML="";
@@ -126,37 +285,47 @@ function renderPalette(){
   fruits.forEach((f,i)=>{
     const b=document.createElement("button");
     b.innerHTML=TILES[i]?`<img src="${TILES[i]}" style="width:20px">`:f;
-    b.onclick=()=>{chosen=i+1;updatePal();};
+    b.onclick=()=>{
+      chosen=i+1;updatePal();
+      if(pencilMode&&selected!==null&&!fixed[selected]&&!board[selected]){
+        toggleNote(selected,chosen);
+      } else if(!pencilMode&&selected!==null&&!fixed[selected]){
+        if(allowedCandidates(selected).has(chosen)) setAnswer(selected,chosen);
+      }
+    };
     if(chosen===i+1)b.classList.add("sel");
     palette.appendChild(b);
   });
 }
 function updatePal(){[...palette.children].forEach((b,idx)=>{b.classList.toggle("sel",(idx===0?0:idx)===chosen);});}
+function updatePencilBtn(){const b=document.getElementById("pencilBtn");b.classList.toggle("active",pencilMode);b.textContent=pencilMode?"Pencil ✓":"Pencil";}
 function checkWinCond(){if(board.includes(0))return;if(!isValid(board))return;stopTimer();running=false;const msg=document.getElementById("msg");msg.textContent="You win! 🎉 "+fmt(seconds);const prev=localStorage.getItem(bestKey());if(!prev||seconds<+prev){localStorage.setItem(bestKey(),seconds);msg.textContent+=" New best!";}}
 function fmt(s){const m=Math.floor(s/60);const sec=s%60;return m+":"+String(sec).padStart(2,"0");}
 function startTimer(){seconds=0;updateTimer();timer=setInterval(()=>{if(!paused){seconds++;updateTimer();}},1000);}
 function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
 function updateTimer(){document.getElementById("timer").textContent=fmt(seconds);}
-function newGame(){const {puzzle,fixedArr}=genPuzzle(levels[level].removals);board=[...puzzle];fixed=[...fixedArr];selected=null;chosen=0;document.getElementById("msg").textContent="";paused=false;running=true;menu.style.display="none";game.style.display="block";render();renderPalette();stopTimer();startTimer();}
+function newGame(){const {puzzle,fixedArr}=genPuzzle(levels[level].removals);board=[...puzzle];fixed=[...fixedArr];selected=null;chosen=0;pencilMode=false;notes=Array(81).fill(null).map(()=>new Set());pruneNotes();document.getElementById("msg").textContent="";paused=false;running=true;menu.style.display="none";game.style.display="block";render();renderPalette();stopTimer();startTimer();}
 function pauseGame(){if(!running)return;paused=!paused;if(paused)document.getElementById("msg").textContent="Paused";else document.getElementById("msg").textContent="";}
 document.getElementById("startBtn").onclick=newGame;
 document.getElementById("resumeBtn").onclick=()=>{if(running){paused=false;document.getElementById("msg").textContent="";menu.style.display="none";game.style.display="block";}};
 document.getElementById("pauseBtn").onclick=pauseGame;
-document.getElementById("clearBtn").onclick=()=>{if(paused)return;for(let i=0;i<81;i++)if(!fixed[i])board[i]=0;render();};
+document.getElementById("clearBtn").onclick=()=>{if(paused)return;for(let i=0;i<81;i++)if(!fixed[i]){board[i]=0;notes[i]=new Set();}pruneNotes();render();};
 document.getElementById("exitBtn").onclick=exitGame;
 document.getElementById("openBtn").onclick=()=>{modal.classList.add("open");showMenu();};
 document.getElementById("closeBtn").onclick=exitGame;
+document.getElementById("pencilBtn").onclick=()=>{pencilMode=!pencilMode;chosen=0;updatePencilBtn();renderPalette();render();};
 function exitGame(){stopTimer();running=false;paused=false;game.style.display="none";menu.style.display="flex";modal.classList.remove("open");document.getElementById("msg").textContent="";}
 function showMenu(){menu.style.display="flex";game.style.display="none";const best=localStorage.getItem(bestKey());document.getElementById("bestLine").textContent=best?`Best (${levels[level].name}): ${fmt(+best)}`:"No best yet";}
-// level selector
 const ls=document.getElementById("levelsel");
 levels.forEach((l,i)=>{const b=document.createElement("button");b.textContent=l.name;b.onclick=()=>{level=i;[...ls.children].forEach((x,j)=>x.classList.toggle("sel",j===i));showMenu();};if(i===level)b.classList.add("sel");ls.appendChild(b);});
 showMenu();
-// keyboard
 document.addEventListener("keydown",e=>{
   if(!running||paused||selected===null||!modal.classList.contains("open"))return;
-  if(e.key==="Backspace"||e.key==="Delete"){if(!fixed[selected]){board[selected]=0;render();}}
-  const n=parseInt(e.key);if(n>=1&&n<=9){if(!fixed[selected]){board[selected]=n;render();checkWinCond();}}
+  if(e.key==="Backspace"||e.key==="Delete"){if(!fixed[selected]){if(pencilMode){notes[selected]=new Set();render();}else{setAnswer(selected,0);}}return;}
+  const n=parseInt(e.key);if(n>=1&&n<=9){
+    if(fixed[selected])return;
+    if(pencilMode){toggleNote(selected,n);}else{setAnswer(selected,n);checkWinCond();}
+  }
 });
 </script>
 </body>
