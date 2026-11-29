@@ -21,16 +21,21 @@ Simple enough. Right? 🤓
 Frudoku currently features:
 
 - 🍎 Fruit replacing traditional Sudoku numbers.
-- 🧩 Randomly generated Sudoku puzzles.
+- 🧩 Randomly generated Sudoku puzzles with unique solutions.
 - 🎚️ Three difficulty levels: Easy, Medium and Hard.
-- ✏️ Pencil mode for recording multiple possible fruits in a square before committing to an answer.
+- ✏️ Pencil mode for recording possible fruits in a square before committing to an answer.
 - ⏱️ A game timer.
 - ⏸️ Pause and resume during an active game.
 - 🏆 Personal best times stored locally in your browser.
+- ⚙️ Background puzzle generation using Web Workers to keep the game interface responsive, even during demanding Hard-mode generation.
 
 Your personal bests stay in your browser. They aren't connected to an online leaderboard or shared between devices.
 
+Puzzle generation uses solution-count verification to ensure generated puzzles have exactly one solution.
+
 The game will evolve as development progresses. New ideas, unexpected features and questionable decisions are all welcome.
+
+---
 
 🧪 The December 2026 Experiment
 
@@ -52,6 +57,8 @@ Sometimes things will break. Sometimes Hex might surprise us. And occasionally, 
 
 That's the fun of it.
 
+---
+
 🤖 Meet the Developer
 
 Hex is our AI development assistant and the primary experimental developer behind Frudoku.
@@ -61,6 +68,8 @@ Its job is to turn ideas into working features, explore creative possibilities a
 Human direction provides the creative vision, while Hex gets considerable freedom to make implementation decisions.
 
 We'll document the journey, including the successes, failures, strange decisions and occasional moments of unexpected brilliance.
+
+---
 
 🏗️ Project Philosophy
 
@@ -72,6 +81,8 @@ We'll document the journey, including the successes, failures, strange decisions
 - Keep improving until we're happy with the result.
 
 No grand promises. No unnecessary seriousness. Just an experiment.
+
+---
 
 🏷️ Part of NyxCode Crappy Games
 
@@ -87,7 +98,7 @@ Small games. Big ideas. Questionable execution.
 
 ---
 
-Current Version: 1.0.0
+Current Version: 1.0.1
 Experiment: December 2026
 Developer: Hex, with human creative direction
 Project: NyxCode Crappy Games

@@ -84,6 +84,14 @@
 @media (prefers-reduced-motion: reduce) {
   .frudoku-play-button { transition: none; }
 }
+
+/* Loading overlay for puzzle generation */
+.frudoku-loading { position: fixed; inset: 0; z-index: 1200; display: none; align-items: center; justify-content: center; background: rgba(13,17,23,.85); backdrop-filter: blur(3px); }
+.frudoku-loading.open { display: flex; }
+.frudoku-loading-content { text-align: center; color: var(--text-primary); }
+.frudoku-loading-spinner { width: 48px; height: 48px; border: 4px solid var(--card-border); border-top-color: var(--accent-copper); border-radius: 50%; margin: 0 auto 16px; animation: frudoku-spin 1s linear infinite; }
+@keyframes frudoku-spin { to { transform: rotate(360deg); } }
+.frudoku-loading-text { font-size: 1.1rem; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -150,58 +158,53 @@
   </div>
 </div>
 
+<div class="frudoku-loading" id="loadingOverlay" aria-live="polite" aria-busy="true">
+  <div class="frudoku-loading-content">
+    <div class="frudoku-loading-spinner" aria-hidden="true"></div>
+    <div class="frudoku-loading-text" id="loadingText">Generating puzzle…</div>
+  </div>
+</div>
+
 <script>
 const TILES = [null,null,null,null,null,null,null,null,null];
-const fruits=["🍎","🍌","🍇","🍊","🍓","🍒","🍉","🍐","🍍"];
+const fruits = ["🍎","🍌","🍇","🍊","🍓","🍒","🍉","🍐","🍍"];
 
-const GAME_VERSION = "1.0.0";
-  document.getElementById("gameVersion").textContent = GAME_VERSION;
+const GAME_VERSION = "1.0.1";
+document.getElementById("gameVersion").textContent = GAME_VERSION;
 
-const levels=[
-  {name:"Easy",removals:30},
-  {name:"Medium",removals:45},
-  {name:"Hard",removals:55},
+const levels = [
+  {name:"Easy", removals:30},
+  {name:"Medium", removals:45},
+  {name:"Hard", removals:55},
 ];
-let level=0;
+let level = 0;
 
-const modal=document.getElementById("modal");
-const menu=document.getElementById("menu");
-const game=document.getElementById("game");
-const grid=document.getElementById("grid");
-const palette=document.getElementById("palette");
-let board=[],fixed=[],selected=null,chosen=0;
-let notes=Array(81).fill(null).map(()=>new Set()); // candidate fruits per cell
-let pencilMode=false;
-let timer=null,seconds=0,paused=false,running=false;
-let bestKey=()=>`frudoku_best_${levels[level].name}`;
+const modal = document.getElementById("modal");
+const menu = document.getElementById("menu");
+const game = document.getElementById("game");
+const grid = document.getElementById("grid");
+const palette = document.getElementById("palette");
+let board = [], fixed = [], selected = null, chosen = 0;
+let notes = Array(81).fill(null).map(() => new Set());
+let pencilMode = false;
+let timer = null, seconds = 0, paused = false, running = false;
+let bestKey = () => `frudoku_best_${levels[level].name}`;
 
-function idx(r,c){return r*9+c;}
-function peers(i){const r=Math.floor(i/9),c=i%9;const out=new Set();for(let k=0;k<9;k++){out.add(r*9+k);out.add(k*9+c);}const br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++)out.add((br+dr)*9+(bc+dc));out.delete(i);return out;}
-function isValid(b){for(let r=0;r<9;r++){const s=new Set();for(let c=0;c<9;c++){const v=b[idx(r,c)];if(v){if(s.has(v))return false;s.add(v);}}}for(let c=0;c<9;c++){const s=new Set();for(let r=0;r<9;r++){const v=b[idx(r,c)];if(v){if(s.has(v))return false;s.add(v);}}}for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){const s=new Set();for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++){const v=b[idx(br*3+dr,bc*3+dc)];if(v){if(s.has(v))return false;s.add(v);}}}return true;}
-function solve(b){const empty=b.indexOf(0);if(empty===-1)return true;for(let n=1;n<=9;n++){b[empty]=n;if(isValid(b)&&solve(b))return true;b[empty]=0;}return false;}
-function genPuzzle(removals){
-  const full=Array(81).fill(0);
-  const perm=[...fruits.keys()].map(x=>x+1).sort(()=>Math.random()-0.5);
-  for(let c=0;c<9;c++)full[c]=perm[c];
-  solve(full);
-  const puzzle=[...full];
-  const fixedArr=Array(81).fill(true);
-  const order=[...Array(81).keys()].sort(()=>Math.random()-0.5);
-  let removed=0;
-  for(const i of order){if(removed>=removals)break;puzzle[i]=0;fixedArr[i]=false;removed++;}
-  return {puzzle,fixedArr};
-}
+function idx(r,c){ return r*9+c; }
+function peers(i){ const r=Math.floor(i/9), c=i%9; const out=new Set(); for(let k=0;k<9;k++){ out.add(r*9+k); out.add(k*9+c); } const br=Math.floor(r/3)*3, bc=Math.floor(c/3)*3; for(let dr=0;dr<3;dr++) for(let dc=0;dc<3;dc++) out.add((br+dr)*9+(bc+dc)); out.delete(i); return out; }
+function isValid(b){ for(let r=0;r<9;r++){ const s=new Set(); for(let c=0;c<9;c++){ const v=b[idx(r,c)]; if(v){ if(s.has(v)) return false; s.add(v); } } } for(let c=0;c<9;c++){ const s=new Set(); for(let r=0;r<9;r++){ const v=b[idx(r,c)]; if(v){ if(s.has(v)) return false; s.add(v); } } } for(let br=0;br<3;br++) for(let bc=0;bc<3;bc++){ const s=new Set(); for(let dr=0;dr<3;dr++) for(let dc=0;dc<3;dc++){ const v=b[idx(br*3+dr,bc*3+dc)]; if(v){ if(s.has(v)) return false; s.add(v); } } } return true; }
+function solve(b){ const empty=b.indexOf(0); if(empty===-1) return true; for(let n=1;n<=9;n++){ b[empty]=n; if(isValid(b)&&solve(b)) return true; b[empty]=0; } return false; }
 
 function allowedCandidates(i){
   const used=new Set();
-  for(const p of peers(i)){if(board[p])used.add(board[p]);}
+  for(const p of peers(i)){ if(board[p]) used.add(board[p]); }
   const out=new Set();
-  for(let n=1;n<=9;n++)if(!used.has(n))out.add(n);
+  for(let n=1;n<=9;n++) if(!used.has(n)) out.add(n);
   return out;
 }
 
 function candidates(i){
-  if(board[i]||fixed[i])return new Set();
+  if(board[i]||fixed[i]) return new Set();
   const allowed=allowedCandidates(i);
   if(notes[i].size===0) return new Set(allowed);
   const out=new Set();
@@ -211,14 +214,14 @@ function candidates(i){
 
 function pruneNotes(){
   for(let i=0;i<81;i++){
-    if(board[i]||fixed[i]){notes[i]=new Set();continue;}
+    if(board[i]||fixed[i]){ notes[i]=new Set(); continue; }
     const allowed=allowedCandidates(i);
     for(const n of [...notes[i]]) if(!allowed.has(n)) notes[i].delete(n);
   }
 }
 
 function setAnswer(i,value){
-  if(fixed[i])return;
+  if(fixed[i]) return;
   if(value===0){
     board[i]=0;
     notes[i]=new Set();
@@ -234,27 +237,27 @@ function setAnswer(i,value){
 }
 
 function toggleNote(i,value){
-  if(fixed[i]||board[i])return;
-  if(!allowedCandidates(i).has(value))return;
+  if(fixed[i]||board[i]) return;
+  if(!allowedCandidates(i).has(value)) return;
   if(notes[i].has(value)) notes[i].delete(value); else notes[i].add(value);
   render();
 }
 
-function tileFor(v){const t=TILES[v-1];return t?`<img src="${t}" alt="">`:fruits[v-1];}
+function tileFor(v){ const t=TILES[v-1]; return t?`<img src="${t}" alt="">`:fruits[v-1]; }
 function render(){
   grid.innerHTML="";
   for(let i=0;i<81;i++){
     const d=document.createElement("div");
     d.className="cell";
-    if(fixed[i])d.classList.add("fixed");
-    if(selected===i)d.classList.add("selected");
+    if(fixed[i]) d.classList.add("fixed");
+    if(selected===i) d.classList.add("selected");
     const v=board[i];
-    if(v){d.innerHTML=tileFor(v);}
+    if(v){ d.innerHTML=tileFor(v); }
     else {
       const cands=candidates(i);
-      if(cands.size&&cands.size<9){
+      if(cands.size && cands.size<9){
         d.classList.add("notes");
-        const g=document.createElement("div");g.className="notes-grid";
+        const g=document.createElement("div"); g.className="notes-grid";
         for(let n=1;n<=9;n++){
           const s=document.createElement("span");
           s.textContent=cands.has(n)?fruits[n-1]:"";
@@ -263,9 +266,9 @@ function render(){
         d.appendChild(g);
       }
     }
-    if(v){let bad=false;for(const p of peers(i)){if(board[p]===v){bad=true;break;}}if(bad)d.classList.add("bad");}
+    if(v){ let bad=false; for(const p of peers(i)){ if(board[p]===v){ bad=true; break; } } if(bad) d.classList.add("bad"); }
     d.onclick=()=>{
-      if(fixed[i]||paused||!running)return;
+      if(fixed[i]||paused||!running) return;
       selected=i;
       if(pencilMode&&chosen!==0&&!board[i]){
         toggleNote(i,chosen);
@@ -279,54 +282,306 @@ function render(){
 }
 function renderPalette(){
   palette.innerHTML="";
-  const btn0=document.createElement("button");btn0.textContent="⬜";btn0.onclick=()=>{chosen=0;updatePal();};
-  if(chosen===0)btn0.classList.add("sel");
+  const btn0=document.createElement("button"); btn0.textContent="⬜"; btn0.onclick=()=>{ chosen=0; updatePal(); };
+  if(chosen===0) btn0.classList.add("sel");
   palette.appendChild(btn0);
   fruits.forEach((f,i)=>{
     const b=document.createElement("button");
     b.innerHTML=TILES[i]?`<img src="${TILES[i]}" style="width:20px">`:f;
     b.onclick=()=>{
-      chosen=i+1;updatePal();
+      chosen=i+1; updatePal();
       if(pencilMode&&selected!==null&&!fixed[selected]&&!board[selected]){
         toggleNote(selected,chosen);
       } else if(!pencilMode&&selected!==null&&!fixed[selected]){
         if(allowedCandidates(selected).has(chosen)) setAnswer(selected,chosen);
       }
     };
-    if(chosen===i+1)b.classList.add("sel");
+    if(chosen===i+1) b.classList.add("sel");
     palette.appendChild(b);
   });
 }
-function updatePal(){[...palette.children].forEach((b,idx)=>{b.classList.toggle("sel",(idx===0?0:idx)===chosen);});}
-function updatePencilBtn(){const b=document.getElementById("pencilBtn");b.classList.toggle("active",pencilMode);b.textContent=pencilMode?"Pencil ✓":"Pencil";}
-function checkWinCond(){if(board.includes(0))return;if(!isValid(board))return;stopTimer();running=false;const msg=document.getElementById("msg");msg.textContent="You win! 🎉 "+fmt(seconds);const prev=localStorage.getItem(bestKey());if(!prev||seconds<+prev){localStorage.setItem(bestKey(),seconds);msg.textContent+=" New best!";}}
-function fmt(s){const m=Math.floor(s/60);const sec=s%60;return m+":"+String(sec).padStart(2,"0");}
-function startTimer(){seconds=0;updateTimer();timer=setInterval(()=>{if(!paused){seconds++;updateTimer();}},1000);}
-function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
-function updateTimer(){document.getElementById("timer").textContent=fmt(seconds);}
-function newGame(){const {puzzle,fixedArr}=genPuzzle(levels[level].removals);board=[...puzzle];fixed=[...fixedArr];selected=null;chosen=0;pencilMode=false;notes=Array(81).fill(null).map(()=>new Set());pruneNotes();document.getElementById("msg").textContent="";paused=false;running=true;menu.style.display="none";game.style.display="block";render();renderPalette();stopTimer();startTimer();}
-function pauseGame(){if(!running)return;paused=!paused;if(paused)document.getElementById("msg").textContent="Paused";else document.getElementById("msg").textContent="";}
-document.getElementById("startBtn").onclick=newGame;
-document.getElementById("resumeBtn").onclick=()=>{if(running){paused=false;document.getElementById("msg").textContent="";menu.style.display="none";game.style.display="block";}};
-document.getElementById("pauseBtn").onclick=pauseGame;
-document.getElementById("clearBtn").onclick=()=>{if(paused)return;for(let i=0;i<81;i++)if(!fixed[i]){board[i]=0;notes[i]=new Set();}pruneNotes();render();};
-document.getElementById("exitBtn").onclick=exitGame;
-document.getElementById("openBtn").onclick=()=>{modal.classList.add("open");showMenu();};
-document.getElementById("closeBtn").onclick=exitGame;
-document.getElementById("pencilBtn").onclick=()=>{pencilMode=!pencilMode;chosen=0;updatePencilBtn();renderPalette();render();};
-function exitGame(){stopTimer();running=false;paused=false;game.style.display="none";menu.style.display="flex";modal.classList.remove("open");document.getElementById("msg").textContent="";}
-function showMenu(){menu.style.display="flex";game.style.display="none";const best=localStorage.getItem(bestKey());document.getElementById("bestLine").textContent=best?`Best (${levels[level].name}): ${fmt(+best)}`:"No best yet";}
-const ls=document.getElementById("levelsel");
-levels.forEach((l,i)=>{const b=document.createElement("button");b.textContent=l.name;b.onclick=()=>{level=i;[...ls.children].forEach((x,j)=>x.classList.toggle("sel",j===i));showMenu();};if(i===level)b.classList.add("sel");ls.appendChild(b);});
+function updatePal(){ [...palette.children].forEach((b,idx)=>{ b.classList.toggle("sel", (idx===0?0:idx)===chosen); }); }
+function updatePencilBtn(){ const b=document.getElementById("pencilBtn"); b.classList.toggle("active", pencilMode); b.textContent=pencilMode?"Pencil ✓":"Pencil"; }
+function checkWinCond(){ if(board.includes(0)) return; if(!isValid(board)) return; stopTimer(); running=false; const msg=document.getElementById("msg"); msg.textContent="You win! 🎉 "+fmt(seconds); const prev=localStorage.getItem(bestKey()); if(!prev||seconds<+prev){ localStorage.setItem(bestKey(),seconds); msg.textContent+=" New best!"; } }
+function fmt(s){ const m=Math.floor(s/60); const sec=s%60; return m+":"+String(sec).padStart(2,"0"); }
+function startTimer(){ seconds=0; updateTimer(); timer=setInterval(()=>{ if(!paused){ seconds++; updateTimer(); } }, 1000); }
+function stopTimer(){ if(timer){ clearInterval(timer); timer=null; } }
+function updateTimer(){ document.getElementById("timer").textContent=fmt(seconds); }
+function pauseGame(){ if(!running) return; paused=!paused; if(paused) document.getElementById("msg").textContent="Paused"; else document.getElementById("msg").textContent=""; }
+document.getElementById("pauseBtn").onclick = pauseGame;
+document.getElementById("clearBtn").onclick = ()=>{ if(paused) return; for(let i=0;i<81;i++) if(!fixed[i]){ board[i]=0; notes[i]=new Set(); } pruneNotes(); render(); };
+document.getElementById("exitBtn").onclick = exitGame;
+document.getElementById("closeBtn").onclick = exitGame;
+document.getElementById("pencilBtn").onclick = ()=>{ pencilMode=!pencilMode; chosen=0; updatePencilBtn(); renderPalette(); render(); };
+function exitGame(){ stopTimer(); running=false; paused=false; game.style.display="none"; menu.style.display="flex"; modal.classList.remove("open"); document.getElementById("msg").textContent=""; }
+function showMenu(){ menu.style.display="flex"; game.style.display="none"; const best=localStorage.getItem(bestKey()); document.getElementById("bestLine").textContent = best ? `Best (${levels[level].name}): ${fmt(+best)}` : "No best yet"; }
+const ls = document.getElementById("levelsel");
+levels.forEach((l,i)=>{ const b=document.createElement("button"); b.textContent=l.name; b.onclick=()=>{ level=i; [...ls.children].forEach((x,j)=>x.classList.toggle("sel", j===i)); showMenu(); }; if(i===level) b.classList.add("sel"); ls.appendChild(b); });
 showMenu();
-document.addEventListener("keydown",e=>{
-  if(!running||paused||selected===null||!modal.classList.contains("open"))return;
-  if(e.key==="Backspace"||e.key==="Delete"){if(!fixed[selected]){if(pencilMode){notes[selected]=new Set();render();}else{setAnswer(selected,0);}}return;}
-  const n=parseInt(e.key);if(n>=1&&n<=9){
-    if(fixed[selected])return;
-    if(pencilMode){toggleNote(selected,n);}else{setAnswer(selected,n);checkWinCond();}
+
+document.addEventListener("keydown", e=>{
+  if(!running||paused||selected===null||!modal.classList.contains("open")) return;
+  if(e.key==="Backspace"||e.key==="Delete"){ if(!fixed[selected]){ if(pencilMode){ notes[selected]=new Set(); render(); } else { setAnswer(selected,0); } } return; }
+  const n=parseInt(e.key); if(n>=1&&n<=9){
+    if(fixed[selected]) return;
+    if(pencilMode){ toggleNote(selected,n); } else { setAnswer(selected,n); checkWinCond(); }
   }
 });
+
+/* ── Web Worker puzzle generation ── */
+
+// Worker code as a string — exact copy of generation functions
+const WORKER_CODE = `
+const fruits = ["🍎","🍌","🍇","🍊","🍓","🍒","🍉","🍐","🍍"];
+const TILES = [null,null,null,null,null,null,null,null,null];
+
+function idx(r,c){ return r*9+c; }
+function isValid(b){
+  for(let r=0;r<9;r++){ const s=new Set(); for(let c=0;c<9;c++){ const v=b[idx(r,c)]; if(v){ if(s.has(v)) return false; s.add(v); } } }
+  for(let c=0;c<9;c++){ const s=new Set(); for(let r=0;r<9;r++){ const v=b[idx(r,c)]; if(v){ if(s.has(v)) return false; s.add(v); } } }
+  for(let br=0;br<3;br++) for(let bc=0;bc<3;bc++){ const s=new Set(); for(let dr=0;dr<3;dr++) for(let dc=0;dc<3;dc++){ const v=b[idx(br*3+dr,bc*3+dc)]; if(v){ if(s.has(v)) return false; s.add(v); } } }
+  return true;
+}
+function countSolutions(board, limit = 2) {
+  let count = 0;
+  const b = [...board];
+  function solve() {
+    if (count >= limit) return;
+    const empty = b.indexOf(0);
+    if (empty === -1) { count++; return; }
+    for (let n = 1; n <= 9; n++) {
+      b[empty] = n;
+      if (isValid(b)) solve();
+      b[empty] = 0;
+      if (count >= limit) return;
+    }
+  }
+  solve();
+  return count;
+}
+function genPuzzle(removals) {
+  const full = Array(81).fill(0);
+  const base = [1,2,3,4,5,6,7,8,9];
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      full[r*9+c] = base[(r*3 + Math.floor(r/3) + c) % 9];
+    }
+  }
+  const digitMap = [...base].sort(() => Math.random() - 0.5);
+  for (let i = 0; i < 81; i++) full[i] = digitMap[full[i]-1];
+  const rowBands = [0,1,2].sort(() => Math.random() - 0.5);
+  const colStacks = [0,1,2].sort(() => Math.random() - 0.5);
+  const rowsWithin = [0,1,2].sort(() => Math.random() - 0.5);
+  const colsWithin = [0,1,2].sort(() => Math.random() - 0.5);
+  const shuffled = Array(81).fill(0);
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const rb = rowBands[Math.floor(r/3)];
+      const cs = colStacks[Math.floor(c/3)];
+      const rw = rowsWithin[r%3];
+      const cw = colsWithin[c%3];
+      const srcR = rb*3 + rw;
+      const srcC = cs*3 + cw;
+      shuffled[r*9+c] = full[srcR*9+srcC];
+    }
+  }
+  const puzzle = [...shuffled];
+  const fixedArr = Array(81).fill(true);
+  const order = [...Array(81).keys()].sort(() => Math.random() - 0.5);
+  let removed = 0;
+  for (const i of order) {
+    if (removed >= removals) break;
+    const backup = puzzle[i];
+    puzzle[i] = 0;
+    if (countSolutions(puzzle) === 1) {
+      fixedArr[i] = false;
+      removed++;
+    } else {
+      puzzle[i] = backup;
+    }
+  }
+  return { puzzle, fixedArr, actualRemovals: removed };
+}
+
+self.onmessage = function(e) {
+  if (e.data.type !== 'generate') return;
+  const { removals, requestId } = e.data;
+  const start = performance.now();
+  try {
+    const result = genPuzzle(removals);
+    self.postMessage({
+      type: 'result',
+      requestId,
+      puzzle: result.puzzle,
+      fixedArr: result.fixedArr,
+      duration: performance.now() - start,
+      actualRemovals: result.actualRemovals
+    });
+  } catch (err) {
+    self.postMessage({ type: 'error', requestId, message: err.message });
+  }
+};
+`;
+
+let worker = null;
+let workerReady = false;
+let pendingRequestId = 0;
+const pendingRequests = new Map(); // requestId -> { resolve, reject, removals }
+let generating = false;
+
+// Initialize the Web Worker
+function initWorker() {
+  if (worker) return; // Already initialized
+
+  try {
+    const blob = new Blob([WORKER_CODE], { type: 'application/javascript' });
+    const url = URL.createObjectURL(blob);
+    worker = new Worker(url);
+
+    worker.onmessage = (e) => {
+      const { type, requestId } = e.data;
+      const pending = pendingRequests.get(requestId);
+      if (!pending) return;
+      pendingRequests.delete(requestId);
+
+      if (type === 'result') {
+        pending.resolve(e.data);
+      } else if (type === 'error') {
+        pending.reject(new Error(e.data.message));
+      }
+    };
+
+    worker.onerror = (err) => {
+      // Reject all pending requests
+      const errMsg = 'Worker error: ' + (err.message || 'Unknown error');
+      for (const [, pending] of pendingRequests) {
+        pending.reject(new Error(errMsg));
+      }
+      pendingRequests.clear();
+      workerReady = false;
+      generating = false;
+      hideLoading();
+      URL.revokeObjectURL(url);
+      worker = null;
+    };
+
+    worker.onmessageerror = (err) => {
+      const errMsg = 'Worker message error: ' + (err.message || 'Unknown error');
+      for (const [, pending] of pendingRequests) {
+        pending.reject(new Error(errMsg));
+      }
+      pendingRequests.clear();
+      generating = false;
+      hideLoading();
+    };
+
+    workerReady = true;
+  } catch (err) {
+    console.error('Failed to create Web Worker:', err);
+    workerReady = false;
+  }
+}
+
+// Initialize worker on first modal open
+document.getElementById("openBtn").onclick = () => {
+  initWorker();
+  modal.classList.add("open");
+  showMenu();
+};
+
+function showLoading(text) {
+  document.getElementById("loadingText").textContent = text || "Generating puzzle…";
+  document.getElementById("loadingOverlay").classList.add("open");
+}
+
+function hideLoading() {
+  document.getElementById("loadingOverlay").classList.remove("open");
+}
+
+function genPuzzleAsync(removals) {
+  if (!workerReady) {
+    return Promise.reject(new Error('Puzzle generator not ready. Please try again.'));
+  }
+  const requestId = ++pendingRequestId;
+  return new Promise((resolve, reject) => {
+    pendingRequests.set(requestId, { resolve, reject, removals });
+    worker.postMessage({ type: 'generate', removals, requestId });
+  });
+}
+
+async function newGame() {
+  if (generating) return;
+  generating = true;
+
+  const startBtn = document.getElementById("startBtn");
+  const resumeBtn = document.getElementById("resumeBtn");
+  const levelButtons = [...document.getElementById("levelsel").children];
+
+  // Capture difficulty at request time — prevent subsequent UI changes from affecting in-flight request
+  const requestedRemovals = levels[level].removals;
+  const requestedLevelName = levels[level].name;
+
+  // Disable controls during generation
+  startBtn.disabled = true;
+  resumeBtn.disabled = true;
+  levelButtons.forEach(b => b.disabled = true);
+
+  showLoading(`Generating ${requestedLevelName} puzzle…`);
+
+  try {
+    const { puzzle, fixedArr, duration, actualRemovals } = await genPuzzleAsync(requestedRemovals);
+
+    // Validate result before committing game state
+    if (!puzzle || !fixedArr || puzzle.length !== 81 || fixedArr.length !== 81) {
+      throw new Error('Invalid puzzle data received from worker');
+    }
+
+    // Only now initialize the new game state
+    board = [...puzzle];
+    fixed = [...fixedArr];
+    selected = null;
+    chosen = 0;
+    pencilMode = false;
+    notes = Array(81).fill(null).map(() => new Set());
+    pruneNotes();
+
+    document.getElementById("msg").textContent = "";
+    paused = false;
+    running = true;
+
+    menu.style.display = "none";
+    game.style.display = "block";
+
+    render();
+    renderPalette();
+    stopTimer();
+    startTimer();
+
+    console.log(`Frudoku: ${requestedLevelName} generated in ${duration.toFixed(0)}ms, ${actualRemovals}/${requestedRemovals} removals`);
+  } catch (err) {
+    console.error('Puzzle generation failed:', err);
+    document.getElementById("msg").textContent = "Failed to generate puzzle. Please try again.";
+    // Game state preserved — current game (if any) remains playable
+  } finally {
+    generating = false;
+    hideLoading();
+
+    // Re-enable controls
+    startBtn.disabled = false;
+    resumeBtn.disabled = false;
+    levelButtons.forEach(b => b.disabled = false);
+  }
+}
+
+document.getElementById("startBtn").onclick = newGame;
+document.getElementById("resumeBtn").onclick = () => {
+  if (running) {
+    paused = false;
+    document.getElementById("msg").textContent = "";
+    menu.style.display = "none";
+    game.style.display = "block";
+  }
+};
 </script>
 </body>
 </html>
